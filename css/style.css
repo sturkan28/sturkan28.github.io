@@ -89,6 +89,53 @@ main {
   font-size: 1.1rem;
 }
 
+.about-content {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 48rem);
+}
+
+.about-content h1 {
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+
+.about-content section {
+  padding: 1.5rem;
+  border: 1px solid #dce3ed;
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+.about-content h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.about-content p {
+  margin: 0.5rem 0 0;
+  color: #526078;
+}
+
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-tags li {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid #cbd9ef;
+  border-radius: 999px;
+  background: #edf3fc;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .site-footer {
   display: flex;
   align-items: center;
@@ -142,6 +189,10 @@ main {
 
   .hero {
     padding: 1.5rem 1rem;
+  }
+
+  .about-content section {
+    padding: 1.25rem;
   }
 
   .site-footer {
