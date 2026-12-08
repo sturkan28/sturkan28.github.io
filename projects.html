@@ -20,61 +20,71 @@
       <h1 id="projects-title">Projects</h1>
       <div class="projects-grid">
         <article class="project-card">
-          <a
+          <h2 class="project-title">Project 1: Logic Gates (NOT, AND, OR)</h2>
+          <button
             class="project-video"
-            href="https://www.youtube.com/watch?v=NK6Bdd7tMjk&amp;t=97s"
-            target="_blank"
-            rel="noopener"
-            aria-label="Watch Project 1 on YouTube (opens in a new tab)"
+            type="button"
+            data-video-id="NK6Bdd7tMjk"
+            data-video-title="Project 1: Logic Gates (NOT, AND, OR)"
+            aria-label="Play video: Logic Gates"
           >
-            <img src="https://img.youtube.com/vi/NK6Bdd7tMjk/hqdefault.jpg" alt="Project 1 video thumbnail" loading="lazy">
+            <img src="https://img.youtube.com/vi/NK6Bdd7tMjk/hqdefault.jpg" alt="" loading="lazy">
             <span class="play-button" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M8 5.5v13l11-6.5z"/>
               </svg>
             </span>
-          </a>
-          <h2>Project 1</h2>
+          </button>
+          <p class="project-description">As a team, we studied the basic logic gates that digital circuits are built from. A NOT gate flips its input (1 becomes 0). An AND gate gives 1 only when both inputs are 1. An OR gate gives 1 when at least one input is 1. We tested each gate with its truth table and showed how the output changes in the video.</p>
         </article>
 
         <article class="project-card">
-          <a
+          <h2 class="project-title">Project 2: Hour of AI</h2>
+          <button
             class="project-video"
-            href="https://www.youtube.com/watch?v=L4G4GhM-OAM&amp;t=13s"
-            target="_blank"
-            rel="noopener"
-            aria-label="Watch Project 2 (Hour of Code) on YouTube (opens in a new tab)"
+            type="button"
+            data-video-id="L4G4GhM-OAM"
+            data-video-title="Project 2: Hour of AI"
+            aria-label="Play video: Hour of AI"
           >
-            <img src="https://img.youtube.com/vi/L4G4GhM-OAM/hqdefault.jpg" alt="Project 2 (Hour of Code) video thumbnail" loading="lazy">
+            <img src="https://img.youtube.com/vi/L4G4GhM-OAM/hqdefault.jpg" alt="" loading="lazy">
             <span class="play-button" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M8 5.5v13l11-6.5z"/>
               </svg>
             </span>
-          </a>
-          <h2>Project 2 (Hour of Code)</h2>
+          </button>
+          <p class="project-description">Our team completed the Hour of AI activity, a short hands-on introduction to artificial intelligence. We learned how AI learns from examples and makes predictions, and the video shows what we did.</p>
         </article>
 
         <article class="project-card">
-          <a
+          <h2 class="project-title">Project 3: LEGO Mindstorms Robot (Robotics)</h2>
+          <button
             class="project-video"
-            href="https://www.youtube.com/watch?v=U9sppZZshd4&amp;t=78s"
-            target="_blank"
-            rel="noopener"
-            aria-label="Watch Project 3 (Robotics) on YouTube (opens in a new tab)"
+            type="button"
+            data-video-id="U9sppZZshd4"
+            data-video-title="Project 3: LEGO Mindstorms Robot (Robotics)"
+            aria-label="Play video: LEGO Mindstorms Robot"
           >
-            <img src="https://img.youtube.com/vi/U9sppZZshd4/hqdefault.jpg" alt="Project 3 (Robotics) video thumbnail" loading="lazy">
+            <img src="https://img.youtube.com/vi/U9sppZZshd4/hqdefault.jpg" alt="" loading="lazy">
             <span class="play-button" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M8 5.5v13l11-6.5z"/>
               </svg>
             </span>
-          </a>
-          <h2>Project 3 (Robotics)</h2>
+          </button>
+          <p class="project-description">In this team project, we built a LEGO Mindstorms robot and programmed it to complete a task. The video shows our robot in action.</p>
         </article>
       </div>
     </section>
   </main>
+
+  <div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-label="Project video" hidden>
+    <div class="video-modal-content">
+      <button class="video-modal-close" type="button" aria-label="Close video">&times;</button>
+      <div class="video-modal-frame"></div>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <p>&copy; 2026 [YOUR NAME]</p>
@@ -88,5 +98,6 @@
       </svg>
     </a>
   </footer>
+  <script src="js/main.js" defer></script>
 </body>
 </html>
