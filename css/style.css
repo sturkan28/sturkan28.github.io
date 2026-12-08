@@ -58,35 +58,41 @@ main {
 }
 
 .hero {
-  width: min(100%, 42rem);
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  width: min(100%, 52rem);
   padding: 2rem;
   border: 1px solid #dce3ed;
   border-radius: 1rem;
   background: var(--color-surface);
-  text-align: center;
 }
 
 .profile-photo {
-  display: block;
-  width: 11.25rem;
-  height: 11.25rem;
-  margin: 0 auto 1.5rem;
+  flex: 0 0 200px;
+  width: 200px;
+  height: 200px;
   border: 4px solid #dce3ed;
   border-radius: 50%;
   background: var(--color-background);
   object-fit: cover;
 }
 
+.hero-copy {
+  min-width: 0;
+}
+
 .hero h1 {
   margin: 0;
-  font-size: clamp(2rem, 6vw, 3rem);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 700;
   line-height: 1.2;
 }
 
 .hero p {
-  margin: 1rem 0 0;
+  margin: 0.75rem 0 0;
   color: #526078;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .about-content {
@@ -158,7 +164,10 @@ main {
   }
 
   .hero {
+    flex-direction: column;
+    gap: 1.5rem;
     padding: 1.5rem 1rem;
+    text-align: center;
   }
 
   .site-footer {
