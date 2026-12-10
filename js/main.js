@@ -88,10 +88,8 @@ if (videoModal) {
 }
 
 const worldProgressStorageKey = "turkan-world-progress-v1";
-const worldCompletionStorageKey = "turkan-world-completion-shown-v1";
 const worldDestinationKeys = ["home", "about", "projects", "blog"];
 let memoryVisitedPages = [];
-let memoryCompletionShown = false;
 let worldStorageWarningShown = false;
 
 const warnWorldStorageUnavailable = (error) => {
@@ -148,39 +146,6 @@ const saveVisitedPages = (pages) => {
   return memoryVisitedPages;
 };
 
-const clearWorldProgress = () => {
-  memoryVisitedPages = [];
-  memoryCompletionShown = false;
-  try {
-    window.localStorage.removeItem(worldProgressStorageKey);
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-  }
-  try {
-    window.localStorage.removeItem(worldCompletionStorageKey);
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-  }
-};
-
-const hasWorldCompletionBeenShown = () => {
-  try {
-    return memoryCompletionShown || window.localStorage.getItem(worldCompletionStorageKey) === "true";
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-    return memoryCompletionShown;
-  }
-};
-
-const markWorldCompletionShown = () => {
-  memoryCompletionShown = true;
-  try {
-    window.localStorage.setItem(worldCompletionStorageKey, "true");
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-  }
-};
-
 const pageName = window.location.pathname.split("/").pop().toLowerCase();
 const pageDestination = {
   "about.html": "about",
@@ -200,50 +165,11 @@ if (worldScene) {
   const worldMap = worldScene.querySelector(".world-map");
   const exploreButton = worldScene.querySelector("#world-explore-button");
   const worldAvatar = worldScene.querySelector(".world-avatar");
-  const worldStatus = worldScene.querySelector(".world-status");
-  const worldExpTrack = worldScene.querySelector("#world-exp-track");
-  const worldExpValue = worldScene.querySelector("#world-exp-value");
-  const worldExpCount = worldScene.querySelector("#world-exp-count");
-  const worldCompleteMessage = worldScene.querySelector("#world-complete-message");
+  const worldSpeechBubble = worldScene.querySelector("#world-speech-bubble");
+  const worldSpeechText = worldScene.querySelector("#world-speech-text");
   const achievementsButton = worldScene.querySelector("#world-achievements-button");
-  const resetProgressButton = worldScene.querySelector("#world-reset-progress");
   const achievementsModal = worldScene.querySelector("#world-achievements-modal");
   const achievementsCloseButton = achievementsModal?.querySelector(".world-achievements-close");
-
-  const renderWorldProgress = (pages, animate = false) => {
-    const exploredCount = pages.length;
-    const experience = exploredCount * 25;
-    if (worldExpTrack && worldExpValue) {
-      worldExpTrack.setAttribute("aria-valuenow", String(experience));
-      worldExpValue.textContent = `${experience}%`;
-      worldExpTrack.dataset.expLevel = animate ? "0" : String(experience);
-      if (animate) {
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            worldExpTrack.dataset.expLevel = String(experience);
-          });
-        });
-      }
-    }
-
-    if (worldExpCount) {
-      worldExpCount.textContent = `${exploredCount} of ${worldDestinationKeys.length} places explored`;
-    }
-
-    if (worldStatus && worldCompleteMessage) {
-      const isComplete = exploredCount === worldDestinationKeys.length;
-      worldStatus.classList.toggle("is-complete", isComplete);
-      worldCompleteMessage.hidden = !isComplete;
-      worldStatus.classList.remove("is-celebrating");
-      if (isComplete && !hasWorldCompletionBeenShown()) {
-        worldStatus.classList.add("is-celebrating");
-        markWorldCompletionShown();
-        window.setTimeout(() => {
-          worldStatus.classList.remove("is-celebrating");
-        }, 1300);
-      }
-    }
-  };
 
   const renderAchievements = (pages) => {
     if (!achievementsModal) {
@@ -261,16 +187,34 @@ if (worldScene) {
     });
   };
 
-  renderWorldProgress(visitedPages, true);
   renderAchievements(visitedPages);
 
-  if (resetProgressButton) {
-    resetProgressButton.addEventListener("click", () => {
-      clearWorldProgress();
-      visitedPages = [];
-      renderWorldProgress(visitedPages);
-      renderAchievements(visitedPages);
-    });
+  if (worldSpeechText) {
+    const speechMessage = "Where do you want to go?";
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    if (reducedMotionQuery.matches) {
+      worldSpeechText.textContent = speechMessage;
+    } else {
+      let characterIndex = 0;
+      let typewriterTimeout;
+      const typeNextCharacter = () => {
+        characterIndex += 1;
+        worldSpeechText.textContent = speechMessage.slice(0, characterIndex);
+        if (characterIndex < speechMessage.length) {
+          typewriterTimeout = window.setTimeout(typeNextCharacter, 55);
+        }
+      };
+
+      worldSpeechText.textContent = "";
+      typeNextCharacter();
+      reducedMotionQuery.addEventListener("change", (event) => {
+        if (event.matches) {
+          window.clearTimeout(typewriterTimeout);
+          worldSpeechText.textContent = speechMessage;
+        }
+      }, { once: true });
+    }
   }
 
   if (worldMap && exploreButton) {
@@ -313,6 +257,7 @@ if (worldScene) {
         return;
       }
 
+      worldSpeechBubble?.classList.add("is-fading");
       worldAvatar.classList.add("is-walking", `is-walking-to-${destination}`);
       window.setTimeout(() => {
         window.location.assign(pin.href);
@@ -363,14 +308,54 @@ if (worldScene) {
 const blogBook = document.querySelector("#blog-book");
 
 if (blogBook) {
+  const backCover = blogBook.querySelector(".blog-back-cover");
+  if (backCover && blogBook.querySelectorAll(".blog-book-page").length % 2 !== 0) {
+    const blankPage = document.createElement("div");
+    blankPage.className = "page blog-book-page blog-blank-page";
+    blankPage.setAttribute("aria-hidden", "true");
+    blogBook.insertBefore(blankPage, backCover);
+  }
+
   const bookPages = [...blogBook.querySelectorAll(".blog-book-page")];
+  const bookContainer = document.querySelector("#blog-book-container");
   const previousButton = document.querySelector("#blog-previous");
   const nextButton = document.querySelector("#blog-next");
   const contentsButton = document.querySelector("#blog-contents");
   const pageStatus = document.querySelector("#blog-page-status");
   const isMobileBook = window.matchMedia("(max-width: 43.75rem)");
+  const sectionPageIndexes = new Map();
   let currentPageIndex = 0;
   let pageFlip = null;
+
+  bookPages.forEach((page, index) => {
+    if (page.dataset.section) {
+      sectionPageIndexes.set(page.dataset.section, index);
+    }
+  });
+
+  blogBook.querySelectorAll(".blog-contents-entry[data-goto]").forEach((entry) => {
+    const sectionPageIndex = sectionPageIndexes.get(entry.dataset.goto);
+    const pageNumber = entry.querySelector(".blog-contents-number");
+    if (sectionPageIndex === undefined || !pageNumber) {
+      console.warn("A blog contents entry has no matching section title page.", entry);
+      return;
+    }
+    pageNumber.textContent = String(sectionPageIndex + 1);
+  });
+  console.log("Blog section page indexes:", Object.fromEntries(sectionPageIndexes));
+
+  blogBook.querySelectorAll(".blog-photo-frame img").forEach((image) => {
+    const setPhotoFit = () => {
+      if (image.naturalWidth > 0 && image.naturalHeight > image.naturalWidth) {
+        image.classList.add("is-portrait");
+      }
+    };
+    if (image.complete) {
+      setPhotoFit();
+    } else {
+      image.addEventListener("load", setPhotoFit, { once: true });
+    }
+  });
 
   const updateBookControls = (pageIndex) => {
     currentPageIndex = Math.max(0, Math.min(pageIndex, bookPages.length - 1));
@@ -443,18 +428,6 @@ if (blogBook) {
     }
   };
 
-  blogBook.querySelectorAll("[data-book-section]").forEach((entry) => {
-    const sectionPageIndex = bookPages.findIndex((page) => page.dataset.sectionTitle === entry.dataset.bookSection);
-    const pageNumber = entry.querySelector(".blog-contents-number");
-    if (sectionPageIndex < 0 || !pageNumber) {
-      console.warn("A blog contents entry has no matching section title page.", entry);
-      return;
-    }
-
-    pageNumber.textContent = String(sectionPageIndex + 1);
-    entry.addEventListener("click", () => goToPage(sectionPageIndex));
-  });
-
   const PageFlip = window.St && window.St.PageFlip;
   if (typeof PageFlip === "function") {
     try {
@@ -473,6 +446,7 @@ if (blogBook) {
         maxShadowOpacity: 0.32,
         flippingTime: 800,
         mobileScrollSupport: false,
+        clickEventForward: true,
       });
       pageFlip.on("flip", (event) => updateBookControls(Number(event.data)));
       pageFlip.loadFromHTML(bookPages);
@@ -500,8 +474,30 @@ if (blogBook) {
     }
   });
 
-  blogBook.addEventListener("click", (event) => {
-    if (pageFlip || !(event.target instanceof Element) || event.target.closest("button")) {
+  const stopPageTurnForSectionButton = (event) => {
+    if (event.target instanceof Element && event.target.closest("button[data-goto]")) {
+      event.stopPropagation();
+    }
+  };
+  bookContainer?.addEventListener("pointerdown", stopPageTurnForSectionButton, true);
+  bookContainer?.addEventListener("pointerup", stopPageTurnForSectionButton, true);
+
+  bookContainer?.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const gotoButton = event.target.closest("button[data-goto]");
+    if (gotoButton && bookContainer.contains(gotoButton)) {
+      const targetIndex = sectionPageIndexes.get(gotoButton.dataset.goto);
+      if (targetIndex !== undefined) {
+        event.stopPropagation();
+        goToPage(targetIndex);
+      }
+      return;
+    }
+
+    if (pageFlip || event.target.closest("button")) {
       return;
     }
 
@@ -517,7 +513,7 @@ if (blogBook) {
     } else if (event.clientX <= bounds.left + cornerWidth) {
       turnBook(-1);
     }
-  });
+  }, true);
 
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
