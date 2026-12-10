@@ -318,10 +318,7 @@ if (blogBook) {
 
   const bookPages = [...blogBook.querySelectorAll(".blog-book-page")];
   const bookContainer = document.querySelector("#blog-book-container");
-  const previousButton = document.querySelector("#blog-previous");
-  const nextButton = document.querySelector("#blog-next");
-  const contentsButton = document.querySelector("#blog-contents");
-  const pageStatus = document.querySelector("#blog-page-status");
+  const loadingMessage = document.querySelector("#blog-book-loading");
   const isMobileBook = window.matchMedia("(max-width: 43.75rem)");
   const sectionPageIndexes = new Map();
   let currentPageIndex = 0;
@@ -342,32 +339,9 @@ if (blogBook) {
     }
     pageNumber.textContent = String(sectionPageIndex + 1);
   });
-  console.log("Blog section page indexes:", Object.fromEntries(sectionPageIndexes));
 
-  blogBook.querySelectorAll(".blog-photo-frame img").forEach((image) => {
-    const setPhotoFit = () => {
-      if (image.naturalWidth > 0 && image.naturalHeight > image.naturalWidth) {
-        image.classList.add("is-portrait");
-      }
-    };
-    if (image.complete) {
-      setPhotoFit();
-    } else {
-      image.addEventListener("load", setPhotoFit, { once: true });
-    }
-  });
-
-  const updateBookControls = (pageIndex) => {
+  const updateCurrentPage = (pageIndex) => {
     currentPageIndex = Math.max(0, Math.min(pageIndex, bookPages.length - 1));
-    if (pageStatus) {
-      pageStatus.textContent = `Page ${currentPageIndex + 1} of ${bookPages.length}`;
-    }
-    if (previousButton) {
-      previousButton.disabled = currentPageIndex === 0;
-    }
-    if (nextButton) {
-      nextButton.disabled = currentPageIndex === bookPages.length - 1;
-    }
   };
 
   const renderFallbackPage = (pageIndex, direction = 1) => {
@@ -397,7 +371,7 @@ if (blogBook) {
     }
 
     const direction = targetIndex < currentPageIndex ? -1 : 1;
-    updateBookControls(targetIndex);
+    updateCurrentPage(targetIndex);
     renderFallbackPage(targetIndex, direction);
   };
 
@@ -432,25 +406,25 @@ if (blogBook) {
   if (typeof PageFlip === "function") {
     try {
       pageFlip = new PageFlip(blogBook, {
-        width: 334,
-        height: 430,
+        width: 750,
+        height: 1000,
         size: "stretch",
-        minWidth: 280,
-        maxWidth: 500,
-        minHeight: 280,
-        maxHeight: 640,
+        minWidth: 300,
+        maxWidth: 950,
+        minHeight: 420,
+        maxHeight: 1400,
         showCover: true,
         usePortrait: true,
         autoSize: false,
-        drawShadow: true,
-        maxShadowOpacity: 0.32,
+        drawShadow: false,
+        maxShadowOpacity: 0,
         flippingTime: 800,
         mobileScrollSupport: false,
         clickEventForward: true,
       });
-      pageFlip.on("flip", (event) => updateBookControls(Number(event.data)));
+      pageFlip.on("flip", (event) => updateCurrentPage(Number(event.data)));
       pageFlip.loadFromHTML(bookPages);
-      updateBookControls(pageFlip.getCurrentPageIndex());
+      updateCurrentPage(pageFlip.getCurrentPageIndex());
     } catch (error) {
       console.warn("StPageFlip could not initialize; using the CSS page-flip fallback.", error);
       pageFlip = null;
@@ -460,18 +434,26 @@ if (blogBook) {
   }
 
   if (!pageFlip) {
-    updateBookControls(0);
+    updateCurrentPage(0);
     renderFallbackPage(0);
     isMobileBook.addEventListener("change", () => renderFallbackPage(currentPageIndex));
   }
 
-  previousButton?.addEventListener("click", () => turnBook(-1));
-  nextButton?.addEventListener("click", () => turnBook(1));
-  contentsButton?.addEventListener("click", () => {
-    const contentsPageIndex = bookPages.findIndex((page) => page.querySelector(".blog-contents-page"));
-    if (contentsPageIndex >= 0) {
-      goToPage(contentsPageIndex);
-    }
+  if (loadingMessage) {
+    loadingMessage.hidden = true;
+  }
+
+  let resizeTimeout;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(resizeTimeout);
+    resizeTimeout = window.setTimeout(() => {
+      if (pageFlip) {
+        pageFlip.updateFromHtml(bookPages);
+        updateCurrentPage(pageFlip.getCurrentPageIndex());
+      } else {
+        renderFallbackPage(currentPageIndex);
+      }
+    }, 120);
   });
 
   const stopPageTurnForSectionButton = (event) => {
@@ -524,8 +506,7 @@ if (blogBook) {
       return;
     }
     if (target instanceof Element && target.closest("a, button")
-      && !blogBook.contains(target)
-      && !target.closest(".blog-book-controls")) {
+      && !blogBook.contains(target)) {
       return;
     }
     if (event.key === "ArrowLeft") {

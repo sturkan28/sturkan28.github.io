@@ -28,6 +28,7 @@
   <main class="blog-main">
     <div class="blog-page">
       <div class="blog-book-container" id="blog-book-container">
+        <p class="blog-book-loading" id="blog-book-loading" role="status">Loading book...</p>
         <div class="blog-book-shell">
           <div class="blog-book" id="blog-book" aria-label="Interactive blog book">
           <div class="page blog-book-page blog-cover" data-density="hard">
@@ -82,18 +83,18 @@
           <div class="page blog-book-page blog-photo-page">
             <div class="blog-paper blog-photo-paper">
               <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068174_121.jpg" alt="EAPP diary photo 7" loading="lazy"></figure>
-              <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068176_121.jpg" alt="EAPP diary photo 8" loading="lazy"></figure>
-            </div>
-          </div>
-          <div class="page blog-book-page blog-photo-page">
-            <div class="blog-paper blog-photo-paper">
               <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068178_121.jpg" alt="EAPP diary photo 9" loading="lazy"></figure>
-              <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068179_121.jpg" alt="EAPP diary photo 10" loading="lazy"></figure>
             </div>
           </div>
           <div class="page blog-book-page blog-photo-page">
             <div class="blog-paper blog-photo-paper">
+              <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068179_121.jpg" alt="EAPP diary photo 10" loading="lazy"></figure>
               <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068180_121.jpg" alt="EAPP diary photo 11" loading="lazy"></figure>
+            </div>
+          </div>
+          <div class="page blog-book-page blog-photo-page">
+            <div class="blog-paper blog-photo-paper blog-photo-paper--single">
+              <figure class="blog-photo-frame"><img src="images/blog/eapp/5244549046226068176_121.jpg" alt="EAPP diary photo 8" loading="lazy"></figure>
             </div>
           </div>
 
@@ -127,9 +128,13 @@
             </div>
           </div>
           <div class="page blog-book-page blog-photo-page">
-            <div class="blog-paper blog-photo-paper">
-              <figure class="blog-photo-frame"><img src="images/blog/university-life/5244549046226068291_121.jpg" alt="University Life photo 9" loading="lazy"></figure>
+            <div class="blog-paper blog-photo-paper blog-photo-paper--single">
               <figure class="blog-photo-frame"><img src="images/blog/university-life/5244549046226068294_121.jpg" alt="University Life photo 10" loading="lazy"></figure>
+            </div>
+          </div>
+          <div class="page blog-book-page blog-photo-page">
+            <div class="blog-paper blog-photo-paper blog-photo-paper--single">
+              <figure class="blog-photo-frame"><img src="images/blog/university-life/5244549046226068291_121.jpg" alt="University Life photo 9" loading="lazy"></figure>
             </div>
           </div>
 
@@ -140,16 +145,6 @@
           </div>
           </div>
         </div>
-        <nav class="blog-book-controls" aria-label="Book controls">
-          <button class="blog-book-control" id="blog-previous" type="button">Previous</button>
-          <button class="blog-book-control" id="blog-next" type="button">Next</button>
-          <div class="blog-book-status">
-            <button class="blog-contents-control" id="blog-contents" type="button">Contents</button>
-            <button class="blog-contents-control blog-section-control" type="button" data-goto="eapp">Eapp Diaries</button>
-            <button class="blog-contents-control blog-section-control" type="button" data-goto="university">University Life</button>
-            <span id="blog-page-status" aria-live="polite">Page 1 of 16</span>
-          </div>
-        </nav>
       </div>
     </div>
   </main>
