@@ -96,10 +96,335 @@ const pageDestination = {
   "home.html": "home",
 }[pageName];
 let visitedPages = readVisitedPages();
+let newlyVisitedPlace = null;
 
 if (pageDestination && !visitedPages.includes(pageDestination)) {
+  newlyVisitedPlace = pageDestination;
   visitedPages = saveVisitedPages([...visitedPages, pageDestination]);
 }
+
+const lastShownProgressStorageKey = "turkan-world-progress-last-shown-v1";
+const readLastShownProgress = () => {
+  let savedProgress;
+  try {
+    savedProgress = window.localStorage.getItem(lastShownProgressStorageKey);
+  } catch (error) {
+    warnWorldStorageUnavailable(error);
+    return 0;
+  }
+
+  if (savedProgress === null) {
+    return 0;
+  }
+
+  const progress = Number(savedProgress);
+  if (!Number.isInteger(progress) || progress < 0 || progress > worldDestinationKeys.length) {
+    console.warn("Invalid saved Explore progress was ignored.");
+    return 0;
+  }
+
+  return progress;
+};
+
+const saveLastShownProgress = (progress) => {
+  try {
+    window.localStorage.setItem(lastShownProgressStorageKey, String(progress));
+  } catch (error) {
+    warnWorldStorageUnavailable(error);
+  }
+};
+
+const createExploreProgressRing = () => {
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.classList.add("explore-progress-ring");
+  svg.setAttribute("viewBox", "0 0 36 36");
+  svg.setAttribute("aria-hidden", "true");
+
+  const track = document.createElementNS(svgNamespace, "circle");
+  track.classList.add("explore-progress-ring-track");
+  track.setAttribute("cx", "18");
+  track.setAttribute("cy", "18");
+  track.setAttribute("r", "15.5");
+
+  const fill = document.createElementNS(svgNamespace, "circle");
+  fill.classList.add("explore-progress-ring-fill");
+  fill.setAttribute("cx", "18");
+  fill.setAttribute("cy", "18");
+  fill.setAttribute("r", "15.5");
+
+  svg.append(track, fill);
+  return svg;
+};
+
+const createExploreCompass = () => {
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNamespace, "svg");
+  svg.classList.add("explore-progress-compass");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+
+  const path = document.createElementNS(svgNamespace, "path");
+  path.setAttribute("d", "M12 2 9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5L12 2Zm0 7.4 1 1.6-1 1.6-1-1.6 1-1.6Z");
+  svg.append(path);
+  return svg;
+};
+
+const createExploreProgressCard = () => {
+  if (document.querySelector(".explore-progress")) {
+    return null;
+  }
+
+  const card = document.createElement("aside");
+  card.className = "explore-progress";
+  card.setAttribute("role", "region");
+  card.setAttribute("aria-label", "Explore progress");
+  if (document.querySelector(".world-scene")) {
+    card.classList.add("is-world-page");
+  }
+
+  const toggleButton = document.createElement("button");
+  toggleButton.className = "explore-progress-toggle";
+  toggleButton.type = "button";
+  toggleButton.setAttribute("aria-controls", "explore-progress-panel");
+  toggleButton.setAttribute("aria-expanded", "true");
+  toggleButton.setAttribute("aria-label", "Minimize Explore progress");
+
+  const minimizeIcon = document.createElement("span");
+  minimizeIcon.className = "explore-progress-minimize";
+  minimizeIcon.setAttribute("aria-hidden", "true");
+  minimizeIcon.textContent = "−";
+  toggleButton.append(minimizeIcon);
+
+  const badge = document.createElement("span");
+  badge.className = "explore-progress-badge";
+  badge.setAttribute("aria-hidden", "true");
+  badge.append(createExploreProgressRing());
+
+  const badgeCount = document.createElement("span");
+  badgeCount.className = "explore-progress-badge-count";
+  badge.append(badgeCount);
+  toggleButton.append(badge);
+
+  const panel = document.createElement("div");
+  panel.className = "explore-progress-panel";
+  panel.id = "explore-progress-panel";
+
+  const heading = document.createElement("h2");
+  heading.className = "explore-progress-heading";
+  heading.append(createExploreCompass());
+  const headingText = document.createElement("span");
+  headingText.textContent = "Explore";
+  heading.append(headingText);
+
+  const completeStar = document.createElement("span");
+  completeStar.className = "explore-progress-complete-star";
+  completeStar.setAttribute("aria-hidden", "true");
+  completeStar.textContent = "★";
+  completeStar.hidden = true;
+  heading.append(completeStar);
+
+  const total = document.createElement("div");
+  total.className = "explore-progress-total";
+  total.append(createExploreProgressRing());
+  const count = document.createElement("p");
+  count.className = "explore-progress-count";
+  const countNumber = document.createElement("strong");
+  countNumber.className = "explore-progress-count-number";
+  const countLabel = document.createElement("span");
+  countLabel.textContent = " of 4 completed";
+  count.append(countNumber, countLabel);
+  total.append(count);
+
+  const placeList = document.createElement("ul");
+  placeList.className = "explore-progress-places";
+  const placeNames = {
+    home: "Home",
+    about: "About",
+    projects: "Projects",
+    blog: "Blog",
+  };
+
+  worldDestinationKeys.forEach((place) => {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.className = "explore-progress-place";
+    link.href = `${place}.html`;
+    link.dataset.place = place;
+
+    const status = document.createElement("span");
+    status.className = "explore-progress-place-status";
+    status.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = placeNames[place];
+    link.append(status, label);
+    if (place === pageDestination) {
+      link.classList.add("is-current");
+      link.setAttribute("aria-current", "page");
+    }
+
+    item.append(link);
+    placeList.append(item);
+  });
+
+  const hint = document.createElement("p");
+  hint.className = "explore-progress-hint";
+  const liveRegion = document.createElement("span");
+  liveRegion.className = "explore-progress-live";
+  liveRegion.setAttribute("aria-live", "polite");
+  liveRegion.setAttribute("aria-atomic", "true");
+
+  panel.append(heading, total, placeList, hint);
+  card.append(toggleButton, panel, liveRegion);
+  document.body.append(card);
+
+  return {
+    card,
+    toggleButton,
+    badgeCount,
+    countNumber,
+    completeStar,
+    placeList,
+    hint,
+    liveRegion,
+  };
+};
+
+const exploreProgress = createExploreProgressCard();
+let progressCountAnimationFrame = 0;
+let progressCollapseTimeout = 0;
+let collapseAfterBookInteraction = false;
+const reducedProgressMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const placeNamesForHint = {
+  home: "Home",
+  about: "About",
+  projects: "Projects",
+  blog: "Blog",
+};
+
+const updateExploreProgress = (progress, previousProgress, newlyCompletedPlace = null) => {
+  if (!exploreProgress) {
+    return;
+  }
+
+  const { card, badgeCount, countNumber, completeStar, placeList, hint, liveRegion } = exploreProgress;
+  window.cancelAnimationFrame(progressCountAnimationFrame);
+  const boundedProgress = Math.max(0, Math.min(progress, worldDestinationKeys.length));
+  const boundedPreviousProgress = Math.max(0, Math.min(previousProgress, worldDestinationKeys.length));
+  card.dataset.progress = String(boundedPreviousProgress);
+  countNumber.textContent = String(boundedPreviousProgress);
+  badgeCount.textContent = `${boundedPreviousProgress}/4`;
+  completeStar.hidden = boundedProgress < worldDestinationKeys.length;
+  card.classList.toggle("is-complete", boundedProgress === worldDestinationKeys.length);
+
+  const nextPlace = worldDestinationKeys.find((place) => !visitedPages.includes(place));
+  hint.textContent = nextPlace ? `Next: ${placeNamesForHint[nextPlace]}` : "All places explored!";
+  liveRegion.textContent = `${boundedProgress} of 4 places completed`;
+
+  placeList.querySelectorAll(".explore-progress-place").forEach((link) => {
+    const place = link.dataset.place;
+    const isVisited = visitedPages.includes(place);
+    link.classList.toggle("is-complete", isVisited);
+    link.classList.toggle("is-newly-completed", place === newlyCompletedPlace && isVisited);
+    link.querySelector(".explore-progress-place-status").textContent = isVisited ? "✓" : "";
+  });
+
+  const animateProgress = () => {
+    card.dataset.progress = String(boundedProgress);
+    if (reducedProgressMotion || boundedPreviousProgress === boundedProgress) {
+      countNumber.textContent = String(boundedProgress);
+      badgeCount.textContent = `${boundedProgress}/4`;
+      saveLastShownProgress(boundedProgress);
+      return;
+    }
+
+    const animationStart = performance.now();
+    const animationDuration = 800;
+    const animateCount = (now) => {
+      const progressRatio = Math.min((now - animationStart) / animationDuration, 1);
+      const easedProgress = 1 - (1 - progressRatio) ** 3;
+      const currentCount = Math.round(
+        boundedPreviousProgress + (boundedProgress - boundedPreviousProgress) * easedProgress,
+      );
+      countNumber.textContent = String(currentCount);
+      badgeCount.textContent = `${currentCount}/4`;
+
+      if (progressRatio < 1) {
+        progressCountAnimationFrame = window.requestAnimationFrame(animateCount);
+      } else {
+        saveLastShownProgress(boundedProgress);
+      }
+    };
+
+    progressCountAnimationFrame = window.requestAnimationFrame(animateCount);
+  };
+
+  progressCountAnimationFrame = window.requestAnimationFrame(animateProgress);
+};
+
+const collapseExploreProgressCard = () => {
+  if (!exploreProgress) {
+    return;
+  }
+
+  const { card, toggleButton } = exploreProgress;
+  if (card.classList.contains("is-book-dragging")) {
+    collapseAfterBookInteraction = true;
+    return;
+  }
+
+  if (card.contains(document.activeElement)) {
+    toggleButton.focus();
+  }
+  card.classList.add("is-collapsed");
+  toggleButton.setAttribute("aria-expanded", "false");
+  toggleButton.setAttribute("aria-label", "Expand Explore progress");
+};
+
+if (exploreProgress) {
+  const { card, toggleButton } = exploreProgress;
+  const previousProgress = readLastShownProgress();
+  updateExploreProgress(visitedPages.length, previousProgress, newlyVisitedPlace);
+  toggleButton.addEventListener("click", () => {
+    const isExpanded = toggleButton.getAttribute("aria-expanded") === "true";
+    if (isExpanded) {
+      card.classList.add("is-collapsed");
+      toggleButton.setAttribute("aria-expanded", "false");
+      toggleButton.setAttribute("aria-label", "Expand Explore progress");
+      window.clearTimeout(progressCollapseTimeout);
+      return;
+    }
+
+    card.classList.remove("is-collapsed");
+    toggleButton.setAttribute("aria-expanded", "true");
+    toggleButton.setAttribute("aria-label", "Minimize Explore progress");
+  });
+
+  card.classList.add("is-entering");
+  const collapseDelay = window.matchMedia("(max-width: 43.75rem)").matches ? 3000 : 4000;
+  progressCollapseTimeout = window.setTimeout(collapseExploreProgressCard, collapseDelay);
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  const restartButton = target.closest("button");
+  const isRestartAction = restartButton && (
+    restartButton.matches('[data-game-action="restart"], .restart-game, #restart-game')
+    || restartButton.textContent.trim().toLowerCase() === "restart game"
+  );
+  if (!isRestartAction) {
+    return;
+  }
+
+  visitedPages = saveVisitedPages([]);
+  saveLastShownProgress(0);
+  newlyVisitedPlace = null;
+  updateExploreProgress(0, 0);
+});
 
 const worldScene = document.querySelector(".world-scene");
 
@@ -250,6 +575,23 @@ if (worldScene) {
 const blogBook = document.querySelector("#blog-book");
 
 if (blogBook) {
+  if (exploreProgress) {
+    const hideProgressDuringBookDrag = () => {
+      exploreProgress.card.classList.add("is-book-dragging");
+    };
+    const restoreProgressAfterBookDrag = () => {
+      exploreProgress.card.classList.remove("is-book-dragging");
+      if (collapseAfterBookInteraction) {
+        collapseAfterBookInteraction = false;
+        collapseExploreProgressCard();
+      }
+    };
+
+    blogBook.addEventListener("pointerdown", hideProgressDuringBookDrag, true);
+    window.addEventListener("pointerup", restoreProgressAfterBookDrag, true);
+    window.addEventListener("pointercancel", restoreProgressAfterBookDrag, true);
+  }
+
   const backCover = blogBook.querySelector(".blog-back-cover");
   if (backCover && blogBook.querySelectorAll(".blog-book-page").length % 2 !== 0) {
     const blankPage = document.createElement("div");
@@ -459,4 +801,28 @@ if (blogBook) {
       turnBook(1);
     }
   });
+}
+
+const aboutContent = document.querySelector(".about-content");
+const aboutExtraSections = aboutContent
+  ? [...aboutContent.querySelectorAll(".about-extra-section")]
+  : [];
+const reduceAboutMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+if (aboutExtraSections.length && !reduceAboutMotion && "IntersectionObserver" in window) {
+  aboutContent.classList.add("has-about-reveal");
+  const aboutRevealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) {
+        return;
+      }
+
+      observer.unobserve(entry.target);
+      entry.target.querySelectorAll(".about-reveal-target").forEach((target, index) => {
+        window.setTimeout(() => target.classList.add("is-visible"), index * 120);
+      });
+    });
+  }, { threshold: 0.12 });
+
+  aboutExtraSections.forEach((section) => aboutRevealObserver.observe(section));
 }
