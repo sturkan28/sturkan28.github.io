@@ -504,6 +504,72 @@ main {
   transform: translateX(-50%);
 }
 
+.blog-cover-message {
+  position: absolute;
+  z-index: 18;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+  visibility: hidden;
+}
+
+.blog-cover-message[hidden] {
+  display: none;
+}
+
+.blog-cover-message.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.blog-cover-message.is-fading {
+  opacity: 0;
+  visibility: visible;
+}
+
+.blog-cover-message-text {
+  position: absolute;
+  top: 50%;
+  left: 25%;
+  width: min(84%, 26rem);
+  margin: 0;
+  color: #ffe4f1;
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2.2vw, 1.9rem);
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 0.6rem rgb(255 178 215 / 55%), 0 0 1.4rem rgb(224 82 122 / 35%);
+  transform: translate(-50%, -50%);
+}
+
+.blog-cover-message-arrow {
+  display: block;
+  width: 2rem;
+  height: 1.25rem;
+  margin: 0.75rem auto 0;
+  color: #ffe4f1;
+  opacity: 0;
+  overflow: visible;
+  transform: translateX(-0.25rem);
+  transition: opacity 400ms ease;
+}
+
+.blog-cover-message-arrow.is-visible {
+  opacity: 1;
+  animation: blog-cover-arrow-nudge 1.35s ease-in-out infinite;
+}
+
+@keyframes blog-cover-arrow-nudge {
+  0%,
+  100% {
+    transform: translateX(-0.15rem);
+  }
+  50% {
+    transform: translateX(0.35rem);
+  }
+}
+
 .blog-book {
   width: 100%;
   height: 100%;
@@ -771,6 +837,28 @@ main {
     display: none;
   }
 
+  .blog-cover-message-text {
+    top: -2.6rem;
+    left: 50%;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.45rem 0.8rem;
+    border: 1px solid rgb(255 255 255 / 90%);
+    border-radius: 999px;
+    background: rgb(255 245 248 / 96%);
+    box-shadow: 0 0.35rem 0.9rem rgb(34 16 32 / 20%);
+    color: #582944;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-shadow: none;
+    transform: translateX(-50%);
+  }
+
+  .blog-cover-message-arrow {
+    display: none;
+  }
+
   .blog-photo-paper,
   .blog-photo-paper--single {
     gap: 12px;
@@ -787,6 +875,16 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .blog-cover-message,
+  .blog-cover-message-arrow {
+    transition: none;
+  }
+
+  .blog-cover-message-arrow.is-visible {
+    animation: none;
+    transform: none;
+  }
+
   .blog-book.is-fallback .blog-book-page.is-fallback-visible {
     animation: none;
   }

@@ -29,9 +29,20 @@ if (menuToggle && navLinks) {
   });
 }
 
-const worldProgressStorageKey = "turkan-world-progress-v1";
-const worldDestinationKeys = ["home", "about", "projects", "blog"];
-let memoryVisitedPages = [];
+const visitedPlacesStorageKey = "visitedPlaces";
+const legacyProgressStorageKeys = [
+  "turkan-world-progress-v1",
+  "turkan-world-progress-last-shown-v1",
+];
+const worldPlaceNames = {
+  home: "Home",
+  about: "About",
+  projects: "Projects",
+  blog: "Blog",
+};
+const worldDestinationKeys = Object.keys(worldPlaceNames);
+const validVisitedPlaceNames = Object.values(worldPlaceNames);
+let memoryVisitedPlaces = [];
 let worldStorageWarningShown = false;
 
 const warnWorldStorageUnavailable = (error) => {
@@ -41,98 +52,76 @@ const warnWorldStorageUnavailable = (error) => {
   }
 };
 
-const normalizeVisitedPages = (savedPages) => {
-  const pages = Array.isArray(savedPages)
-    ? savedPages
-    : savedPages && typeof savedPages === "object" && Array.isArray(savedPages.visitedPages)
-      ? savedPages.visitedPages
-      : null;
-
-  if (!pages) {
-    console.warn("Invalid saved world progress was ignored.");
+const normalizeVisitedPlaces = (savedPlaces) => {
+  if (!Array.isArray(savedPlaces)) {
+    console.warn("Invalid saved visited places were ignored.");
     return [];
   }
 
-  return [...new Set(pages.filter((page) => worldDestinationKeys.includes(page)))];
+  return [...new Set(savedPlaces.filter((place) => validVisitedPlaceNames.includes(place)))];
 };
 
-const readVisitedPages = () => {
-  let serializedPages;
+const removeLegacyProgressKeys = () => {
   try {
-    serializedPages = window.localStorage.getItem(worldProgressStorageKey);
+    legacyProgressStorageKeys.forEach((key) => window.localStorage.removeItem(key));
   } catch (error) {
     warnWorldStorageUnavailable(error);
-    return memoryVisitedPages;
-  }
-
-  if (!serializedPages) {
-    return memoryVisitedPages;
-  }
-
-  try {
-    return normalizeVisitedPages(JSON.parse(serializedPages));
-  } catch (error) {
-    console.warn("Saved world progress could not be read.", error);
-    return memoryVisitedPages;
   }
 };
 
-const saveVisitedPages = (pages) => {
-  memoryVisitedPages = normalizeVisitedPages(pages);
+const saveVisitedPlaces = (places) => {
+  memoryVisitedPlaces = normalizeVisitedPlaces(places);
   try {
-    window.localStorage.setItem(worldProgressStorageKey, JSON.stringify(memoryVisitedPages));
+    window.localStorage.setItem(visitedPlacesStorageKey, JSON.stringify(memoryVisitedPlaces));
   } catch (error) {
     warnWorldStorageUnavailable(error);
   }
 
-  return memoryVisitedPages;
+  removeLegacyProgressKeys();
+  return memoryVisitedPlaces;
+};
+
+const readVisitedPlaces = () => {
+  let serializedPlaces;
+  try {
+    serializedPlaces = window.localStorage.getItem(visitedPlacesStorageKey);
+  } catch (error) {
+    warnWorldStorageUnavailable(error);
+    return memoryVisitedPlaces;
+  }
+
+  if (serializedPlaces === null) {
+    return saveVisitedPlaces([]);
+  }
+
+  try {
+    return saveVisitedPlaces(normalizeVisitedPlaces(JSON.parse(serializedPlaces)));
+  } catch (error) {
+    console.warn("Saved visited places could not be read.", error);
+    return saveVisitedPlaces([]);
+  }
 };
 
 const pageName = window.location.pathname.split("/").pop().toLowerCase();
+const isWorldPage = pageName === "index.html" || pageName === "/" || pageName === "";
 const pageDestination = {
   "about.html": "about",
   "projects.html": "projects",
   "blog.html": "blog",
   "home.html": "home",
 }[pageName];
-let visitedPages = readVisitedPages();
+let visitedPlaces = readVisitedPlaces();
 let newlyVisitedPlace = null;
 
-if (pageDestination && !visitedPages.includes(pageDestination)) {
-  newlyVisitedPlace = pageDestination;
-  visitedPages = saveVisitedPages([...visitedPages, pageDestination]);
+if (pageDestination) {
+  const currentPlace = worldPlaceNames[pageDestination];
+  if (!visitedPlaces.includes(currentPlace)) {
+    newlyVisitedPlace = pageDestination;
+    visitedPlaces = saveVisitedPlaces([...visitedPlaces, currentPlace]);
+  }
 }
 
-const lastShownProgressStorageKey = "turkan-world-progress-last-shown-v1";
-const readLastShownProgress = () => {
-  let savedProgress;
-  try {
-    savedProgress = window.localStorage.getItem(lastShownProgressStorageKey);
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-    return 0;
-  }
-
-  if (savedProgress === null) {
-    return 0;
-  }
-
-  const progress = Number(savedProgress);
-  if (!Number.isInteger(progress) || progress < 0 || progress > worldDestinationKeys.length) {
-    console.warn("Invalid saved Explore progress was ignored.");
-    return 0;
-  }
-
-  return progress;
-};
-
-const saveLastShownProgress = (progress) => {
-  try {
-    window.localStorage.setItem(lastShownProgressStorageKey, String(progress));
-  } catch (error) {
-    warnWorldStorageUnavailable(error);
-  }
-};
+console.log("Visited places:", [...visitedPlaces]);
 
 const createExploreProgressRing = () => {
   const svgNamespace = "http://www.w3.org/2000/svg";
@@ -235,12 +224,6 @@ const createExploreProgressCard = () => {
 
   const placeList = document.createElement("ul");
   placeList.className = "explore-progress-places";
-  const placeNames = {
-    home: "Home",
-    about: "About",
-    projects: "Projects",
-    blog: "Blog",
-  };
 
   worldDestinationKeys.forEach((place) => {
     const item = document.createElement("li");
@@ -253,7 +236,7 @@ const createExploreProgressCard = () => {
     status.className = "explore-progress-place-status";
     status.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
-    label.textContent = placeNames[place];
+    label.textContent = worldPlaceNames[place];
     link.append(status, label);
     if (place === pageDestination) {
       link.classList.add("is-current");
@@ -287,18 +270,11 @@ const createExploreProgressCard = () => {
   };
 };
 
-const exploreProgress = pageDestination ? createExploreProgressCard() : null;
+const exploreProgress = !isWorldPage && pageDestination ? createExploreProgressCard() : null;
 let progressCountAnimationFrame = 0;
 let progressCollapseTimeout = 0;
 let collapseAfterBookInteraction = false;
 const reducedProgressMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const placeNamesForHint = {
-  home: "Home",
-  about: "About",
-  projects: "Projects",
-  blog: "Blog",
-};
-
 const updateExploreProgress = (progress, previousProgress, newlyCompletedPlace = null) => {
   if (!exploreProgress) {
     return;
@@ -314,13 +290,13 @@ const updateExploreProgress = (progress, previousProgress, newlyCompletedPlace =
   completeStar.hidden = boundedProgress < worldDestinationKeys.length;
   card.classList.toggle("is-complete", boundedProgress === worldDestinationKeys.length);
 
-  const nextPlace = worldDestinationKeys.find((place) => !visitedPages.includes(place));
-  hint.textContent = nextPlace ? `Next: ${placeNamesForHint[nextPlace]}` : "All places explored!";
+  const nextPlace = worldDestinationKeys.find((place) => !visitedPlaces.includes(worldPlaceNames[place]));
+  hint.textContent = nextPlace ? `Next: ${worldPlaceNames[nextPlace]}` : "All places explored!";
   liveRegion.textContent = `${boundedProgress} of 4 places completed`;
 
   placeList.querySelectorAll(".explore-progress-place").forEach((link) => {
     const place = link.dataset.place;
-    const isVisited = visitedPages.includes(place);
+    const isVisited = visitedPlaces.includes(worldPlaceNames[place]);
     link.classList.toggle("is-complete", isVisited);
     link.classList.toggle("is-newly-completed", place === newlyCompletedPlace && isVisited);
     link.querySelector(".explore-progress-place-status").textContent = isVisited ? "✓" : "";
@@ -331,7 +307,6 @@ const updateExploreProgress = (progress, previousProgress, newlyCompletedPlace =
     if (reducedProgressMotion || boundedPreviousProgress === boundedProgress) {
       countNumber.textContent = String(boundedProgress);
       badgeCount.textContent = `${boundedProgress}/4`;
-      saveLastShownProgress(boundedProgress);
       return;
     }
 
@@ -348,8 +323,6 @@ const updateExploreProgress = (progress, previousProgress, newlyCompletedPlace =
 
       if (progressRatio < 1) {
         progressCountAnimationFrame = window.requestAnimationFrame(animateCount);
-      } else {
-        saveLastShownProgress(boundedProgress);
       }
     };
 
@@ -380,8 +353,10 @@ const collapseExploreProgressCard = () => {
 
 if (exploreProgress) {
   const { card, toggleButton } = exploreProgress;
-  const previousProgress = readLastShownProgress();
-  updateExploreProgress(visitedPages.length, previousProgress, newlyVisitedPlace);
+  const previousProgress = newlyVisitedPlace
+    ? Math.max(0, visitedPlaces.length - 1)
+    : visitedPlaces.length;
+  updateExploreProgress(visitedPlaces.length, previousProgress, newlyVisitedPlace);
   toggleButton.addEventListener("click", () => {
     const isExpanded = toggleButton.getAttribute("aria-expanded") === "true";
     if (isExpanded) {
@@ -417,8 +392,7 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  visitedPages = saveVisitedPages([]);
-  saveLastShownProgress(0);
+  visitedPlaces = saveVisitedPlaces([]);
   newlyVisitedPlace = null;
   updateExploreProgress(0, 0);
 });
@@ -435,14 +409,14 @@ if (worldScene) {
   const achievementsModal = worldScene.querySelector("#world-achievements-modal");
   const achievementsCloseButton = achievementsModal?.querySelector(".world-achievements-close");
 
-  const renderAchievements = (pages) => {
+  const renderAchievements = (places) => {
     if (!achievementsModal) {
       return;
     }
 
     achievementsModal.querySelectorAll("[data-world-achievement]").forEach((badge) => {
       const place = badge.dataset.worldAchievement;
-      const isUnlocked = pages.includes(place);
+      const isUnlocked = places.includes(worldPlaceNames[place]);
       badge.classList.toggle("is-unlocked", isUnlocked);
       const state = badge.querySelector(".world-achievement-state");
       if (state) {
@@ -451,7 +425,7 @@ if (worldScene) {
     });
   };
 
-  renderAchievements(visitedPages);
+  renderAchievements(visitedPlaces);
 
   if (worldSpeechText) {
     const speechMessage = "Where do you want to go?";
@@ -538,8 +512,8 @@ if (worldScene) {
     };
 
     achievementsButton.addEventListener("click", () => {
-      visitedPages = readVisitedPages();
-      renderAchievements(visitedPages);
+      visitedPlaces = readVisitedPlaces();
+      renderAchievements(visitedPlaces);
       achievementsModal.hidden = false;
       document.body.classList.add("world-achievements-open");
       achievementsButton.setAttribute("aria-expanded", "true");
@@ -604,6 +578,90 @@ if (blogBook) {
   const sectionPageIndexes = new Map();
   let currentPageIndex = 0;
   let pageFlip = null;
+  const blogCoverMessage = document.createElement("div");
+  blogCoverMessage.className = "blog-cover-message";
+  blogCoverMessage.hidden = true;
+
+  const blogCoverMessageText = document.createElement("p");
+  blogCoverMessageText.className = "blog-cover-message-text";
+
+  const blogCoverArrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  blogCoverArrow.classList.add("blog-cover-message-arrow");
+  blogCoverArrow.setAttribute("viewBox", "0 0 32 20");
+  blogCoverArrow.setAttribute("aria-hidden", "true");
+  blogCoverArrow.setAttribute("focusable", "false");
+  const blogCoverArrowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  blogCoverArrowPath.setAttribute("d", "M2 10h25m-7-7 7 7-7 7");
+  blogCoverArrowPath.setAttribute("fill", "none");
+  blogCoverArrowPath.setAttribute("stroke", "currentColor");
+  blogCoverArrowPath.setAttribute("stroke-linecap", "round");
+  blogCoverArrowPath.setAttribute("stroke-linejoin", "round");
+  blogCoverArrowPath.setAttribute("stroke-width", "2");
+  blogCoverArrow.append(blogCoverArrowPath);
+  blogCoverMessage.append(blogCoverMessageText, blogCoverArrow);
+  bookContainer.append(blogCoverMessage);
+
+  const blogCoverMessageContent = "Touch the book to explore my blog";
+  const prefersReducedBlogMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let blogCoverMessageIsVisible = false;
+  let blogCoverMessageTypeTimeout = 0;
+  let blogCoverMessageHideTimeout = 0;
+
+  const typeBlogCoverMessage = () => {
+    window.clearTimeout(blogCoverMessageTypeTimeout);
+    blogCoverMessageText.textContent = "";
+    blogCoverArrow.classList.remove("is-visible");
+
+    if (prefersReducedBlogMotion) {
+      blogCoverMessageText.textContent = blogCoverMessageContent;
+      blogCoverArrow.classList.add("is-visible");
+      return;
+    }
+
+    let characterIndex = 0;
+    const typeNextCharacter = () => {
+      characterIndex += 1;
+      blogCoverMessageText.textContent = blogCoverMessageContent.slice(0, characterIndex);
+      if (characterIndex < blogCoverMessageContent.length) {
+        blogCoverMessageTypeTimeout = window.setTimeout(typeNextCharacter, 42);
+      } else {
+        blogCoverArrow.classList.add("is-visible");
+      }
+    };
+
+    typeNextCharacter();
+  };
+
+  const showBlogCoverMessage = () => {
+    if (blogCoverMessageIsVisible) {
+      return;
+    }
+
+    window.clearTimeout(blogCoverMessageHideTimeout);
+    blogCoverMessageIsVisible = true;
+    blogCoverMessage.hidden = false;
+    blogCoverMessage.classList.remove("is-fading");
+    void blogCoverMessage.offsetWidth;
+    blogCoverMessage.classList.add("is-visible");
+    typeBlogCoverMessage();
+  };
+
+  const hideBlogCoverMessage = () => {
+    if (!blogCoverMessageIsVisible) {
+      return;
+    }
+
+    blogCoverMessageIsVisible = false;
+    window.clearTimeout(blogCoverMessageTypeTimeout);
+    blogCoverMessage.classList.remove("is-visible");
+    blogCoverMessage.classList.add("is-fading");
+    blogCoverMessageHideTimeout = window.setTimeout(() => {
+      if (!blogCoverMessageIsVisible) {
+        blogCoverMessage.hidden = true;
+        blogCoverMessage.classList.remove("is-fading");
+      }
+    }, 300);
+  };
 
   bookPages.forEach((page, index) => {
     if (page.dataset.section) {
@@ -623,6 +681,11 @@ if (blogBook) {
 
   const updateCurrentPage = (pageIndex) => {
     currentPageIndex = Math.max(0, Math.min(pageIndex, bookPages.length - 1));
+    if (currentPageIndex === 0) {
+      showBlogCoverMessage();
+    } else {
+      hideBlogCoverMessage();
+    }
   };
 
   const renderFallbackPage = (pageIndex, direction = 1) => {
@@ -646,6 +709,9 @@ if (blogBook) {
 
   const goToPage = (pageIndex) => {
     const targetIndex = Math.max(0, Math.min(pageIndex, bookPages.length - 1));
+    if (targetIndex > currentPageIndex) {
+      hideBlogCoverMessage();
+    }
     if (pageFlip) {
       pageFlip.flip(targetIndex);
       return;
@@ -676,6 +742,10 @@ if (blogBook) {
           : currentPageIndex - 2;
     }
 
+    if (targetIndex > currentPageIndex) {
+        hideBlogCoverMessage();
+    }
+
     if (pageFlip) {
       pageFlip.flip(Math.max(0, Math.min(targetIndex, bookPages.length - 1)), direction > 0 ? "top" : "bottom");
     } else {
@@ -702,6 +772,13 @@ if (blogBook) {
         flippingTime: 800,
         mobileScrollSupport: false,
         clickEventForward: true,
+      });
+      pageFlip.on("changeState", (event) => {
+        if (event.data === "flipping" || event.data === "user_fold") {
+          hideBlogCoverMessage();
+        } else if (event.data === "read" && currentPageIndex === 0) {
+          showBlogCoverMessage();
+        }
       });
       pageFlip.on("flip", (event) => updateCurrentPage(Number(event.data)));
       pageFlip.loadFromHTML(bookPages);
