@@ -179,9 +179,6 @@ const createExploreProgressCard = () => {
   card.className = "explore-progress";
   card.setAttribute("role", "region");
   card.setAttribute("aria-label", "Explore progress");
-  if (document.querySelector(".world-scene")) {
-    card.classList.add("is-world-page");
-  }
 
   const toggleButton = document.createElement("button");
   toggleButton.className = "explore-progress-toggle";
@@ -290,7 +287,7 @@ const createExploreProgressCard = () => {
   };
 };
 
-const exploreProgress = createExploreProgressCard();
+const exploreProgress = pageDestination ? createExploreProgressCard() : null;
 let progressCountAnimationFrame = 0;
 let progressCollapseTimeout = 0;
 let collapseAfterBookInteraction = false;
